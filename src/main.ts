@@ -29,13 +29,18 @@ const DEFAULT_PREFS: Preferences = {
 };
 
 function loadPreferences(): Preferences {
+  let prefs = { ...DEFAULT_PREFS };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PREFS };
-    return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+    if (raw) prefs = { ...prefs, ...JSON.parse(raw) };
   } catch {
-    return { ...DEFAULT_PREFS };
+    // Ignore storage failures
   }
+  const urlScene = new URLSearchParams(window.location.search).get('scene');
+  if (urlScene && ['snow', 'island', 'spring', 'rain', 'campfire'].includes(urlScene)) {
+    prefs.scene = urlScene as SceneId;
+  }
+  return prefs;
 }
 
 function savePreferences(prefs: Preferences): void {
@@ -249,6 +254,11 @@ class DriftscapeApp {
 
     const statusEl = document.getElementById('scene-status');
     if (statusEl) statusEl.textContent = this.getActiveScene().getStatusText();
+
+    const switchLink = document.getElementById('switch-site-link') as HTMLAnchorElement | null;
+    if (switchLink) {
+      switchLink.href = `https://michaelrussell4.github.io/ascii-drift/?scene=${this.prefs.scene}`;
+    }
   }
 
   private bindEvents(): void {

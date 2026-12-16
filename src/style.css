@@ -258,6 +258,28 @@ body {
   border-color: rgba(125, 211, 252, 0.3);
 }
 
+.hud-switch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  margin-left: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--hud-border);
+  background: rgba(125, 211, 252, 0.1);
+  color: var(--hud-text);
+  font-size: 0.76rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.hud-switch-link:hover {
+  background: rgba(125, 211, 252, 0.22);
+  border-color: var(--hud-accent);
+}
+
 /* Settings Popover */
 .settings-popover {
   width: min(460px, calc(100vw - 24px));

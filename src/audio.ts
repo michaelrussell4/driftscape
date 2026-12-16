@@ -159,11 +159,24 @@ export class AmbientAudioEngine {
     };
 
     if (scene === 'snow') {
-      // Hushed, near-silent winter stillness with sparse crystalline bells/chimes
-      addNoise('pink', 260, 0.5, 0.022);
+      // Soft winter air whisper + gentle crystalline bells & subtle jingles
+      const { filter, gain } = addNoise('pink', 380, 0.6, 0.08);
+      const airLfo = ctx.createOscillator();
+      airLfo.frequency.value = 0.08;
+      const airFilterGain = ctx.createGain();
+      airFilterGain.gain.value = 85;
+      airLfo.connect(airFilterGain);
+      airFilterGain.connect(filter.frequency);
 
-      const winterNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
-      const playWinterBell = (freq: number, delaySec = 0, peak = 0.032) => {
+      const airAmpGain = ctx.createGain();
+      airAmpGain.gain.value = 0.025;
+      airLfo.connect(airAmpGain);
+      airAmpGain.connect(gain.gain);
+      airLfo.start();
+      this.activeNodes.push(airLfo, airFilterGain, airAmpGain);
+
+      const winterNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+      const playWinterBell = (freq: number, delaySec = 0, peak = 0.048) => {
         if (!this.ctx || !this.sceneGain) return;
         const start = this.ctx.currentTime + delaySec;
 
@@ -172,36 +185,43 @@ export class AmbientAudioEngine {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, start);
         env.gain.setValueAtTime(0.0001, start);
-        env.gain.exponentialRampToValueAtTime(peak, start + 0.045);
-        env.gain.exponentialRampToValueAtTime(0.0001, start + 2.8);
+        env.gain.exponentialRampToValueAtTime(peak, start + 0.035);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + 2.9);
         osc.connect(env);
         env.connect(this.sceneGain);
         osc.start(start);
-        osc.stop(start + 2.9);
+        osc.stop(start + 3.0);
 
         const overtone = this.ctx.createOscillator();
         const overEnv = this.ctx.createGain();
         overtone.type = 'sine';
-        overtone.frequency.setValueAtTime(freq * 2, start);
+        overtone.frequency.setValueAtTime(freq * 2.0, start);
         overEnv.gain.setValueAtTime(0.0001, start);
-        overEnv.gain.exponentialRampToValueAtTime(peak * 0.22, start + 0.03);
-        overEnv.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
+        overEnv.gain.exponentialRampToValueAtTime(peak * 0.28, start + 0.02);
+        overEnv.gain.exponentialRampToValueAtTime(0.0001, start + 1.5);
         overtone.connect(overEnv);
         overEnv.connect(this.sceneGain);
         overtone.start(start);
-        overtone.stop(start + 1.5);
+        overtone.stop(start + 1.6);
       };
+
+      playWinterBell(winterNotes[4], 0.35, 0.042);
 
       const chimeTimer = window.setInterval(() => {
         if (!this.ctx || !this.sceneGain || !this.enabled || this.currentScene !== 'snow') return;
-        if (Math.random() > 0.42) return;
+        if (Math.random() > 0.56) return;
         const idx = Math.floor(Math.random() * winterNotes.length);
-        playWinterBell(winterNotes[idx], 0, 0.028 + Math.random() * 0.01);
-        if (Math.random() < 0.28) {
-          const secondIdx = Math.min(winterNotes.length - 1, idx + 1 + Math.floor(Math.random() * 2));
-          playWinterBell(winterNotes[secondIdx], 0.32 + Math.random() * 0.2, 0.018);
+        playWinterBell(winterNotes[idx], 0, 0.042 + Math.random() * 0.014);
+        if (Math.random() < 0.45) {
+          const step = Math.random() < 0.5 ? 1 : -1;
+          const idx2 = Math.max(0, Math.min(winterNotes.length - 1, idx + step));
+          playWinterBell(winterNotes[idx2], 0.26 + Math.random() * 0.14, 0.03);
+          if (Math.random() < 0.45) {
+            const idx3 = Math.max(0, Math.min(winterNotes.length - 1, idx2 + step));
+            playWinterBell(winterNotes[idx3], 0.56 + Math.random() * 0.16, 0.022);
+          }
         }
-      }, 3400);
+      }, 2400);
       this.timers.push(chimeTimer);
     } else if (scene === 'island') {
       const { filter, gain } = addNoise('pink', 520, 0.5, 0.36);
@@ -220,97 +240,97 @@ export class AmbientAudioEngine {
       waveLfo.start();
       this.activeNodes.push(waveLfo, waveFilterGain, waveAmpGain);
     } else if (scene === 'spring') {
-      // Subtle babbling brook + quiet water bubbles + distant soft birdsong
-      const brookSrc = ctx.createBufferSource();
-      brookSrc.buffer = this.createNoiseBuffer('pink', 5);
-      brookSrc.loop = true;
+      // Gentle babbling brook (steady light pebble trickle + sparkling micro-bubbles) + soft spring birdsong
+      const trickleSrc = ctx.createBufferSource();
+      trickleSrc.buffer = this.createNoiseBuffer('pink', 4);
+      trickleSrc.loop = true;
 
-      const brookFilter = ctx.createBiquadFilter();
-      brookFilter.type = 'bandpass';
-      brookFilter.frequency.value = 720;
-      brookFilter.Q.value = 1.1;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 780;
 
-      const brookGain = ctx.createGain();
-      brookGain.gain.value = 0.18;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2400;
 
-      brookSrc.connect(brookFilter);
-      brookFilter.connect(brookGain);
-      brookGain.connect(group);
-      brookSrc.start();
+      const trickleGain = ctx.createGain();
+      trickleGain.gain.value = 0.075;
 
-      const babbleLfo1 = ctx.createOscillator();
-      babbleLfo1.frequency.value = 0.23;
-      const babbleGain1 = ctx.createGain();
-      babbleGain1.gain.value = 210;
-      babbleLfo1.connect(babbleGain1);
-      babbleGain1.connect(brookFilter.frequency);
+      trickleSrc.connect(hp);
+      hp.connect(lp);
+      lp.connect(trickleGain);
+      trickleGain.connect(group);
+      trickleSrc.start();
+      this.activeNodes.push(trickleSrc, hp, lp, trickleGain);
 
-      const babbleLfo2 = ctx.createOscillator();
-      babbleLfo2.frequency.value = 0.41;
-      const babbleGain2 = ctx.createGain();
-      babbleGain2.gain.value = 0.045;
-      babbleLfo2.connect(babbleGain2);
-      babbleGain2.connect(brookGain.gain);
-
-      babbleLfo1.start();
-      babbleLfo2.start();
-      this.activeNodes.push(brookSrc, brookFilter, brookGain, babbleLfo1, babbleGain1, babbleLfo2, babbleGain2);
-
-      addNoise('brown', 240, 0.7, 0.12);
-
-      const bubbleTimer = window.setInterval(() => {
+      const brookTimer = window.setInterval(() => {
         if (!this.ctx || !this.sceneGain || !this.enabled || this.currentScene !== 'spring') return;
-        if (Math.random() > 0.45) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const env = this.ctx.createGain();
-        osc.type = 'sine';
-        const base = 380 + Math.random() * 280;
-        osc.frequency.setValueAtTime(base, now);
-        osc.frequency.exponentialRampToValueAtTime(base * 1.55, now + 0.075);
-        env.gain.setValueAtTime(0.0001, now);
-        env.gain.exponentialRampToValueAtTime(0.014, now + 0.015);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-        osc.connect(env);
-        env.connect(this.sceneGain);
-        osc.start(now);
-        osc.stop(now + 0.1);
-      }, 950);
-      this.timers.push(bubbleTimer);
+        const count = Math.random() < 0.65 ? 2 : 1;
+        for (let k = 0; k < count; k++) {
+          if (Math.random() > 0.72) continue;
+          const t0 = this.ctx.currentTime + k * (0.08 + Math.random() * 0.11);
+          const osc = this.ctx.createOscillator();
+          const env = this.ctx.createGain();
+          osc.type = 'sine';
+          const base = 520 + Math.random() * 880;
+          const dur = 0.045 + Math.random() * 0.055;
+          osc.frequency.setValueAtTime(base, t0);
+          osc.frequency.exponentialRampToValueAtTime(base * (1.28 + Math.random() * 0.35), t0 + dur);
+          env.gain.setValueAtTime(0.0001, t0);
+          env.gain.exponentialRampToValueAtTime(0.011 + Math.random() * 0.011, t0 + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.015);
+          osc.connect(env);
+          env.connect(this.sceneGain);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.025);
+        }
+      }, 310);
+      this.timers.push(brookTimer);
 
-      const birdTimer = window.setInterval(() => {
-        if (!this.ctx || !this.sceneGain || !this.enabled || this.currentScene !== 'spring') return;
-        if (Math.random() > 0.36) return;
-        const now = this.ctx.currentTime;
-        const notesCount = Math.random() < 0.55 ? 2 : 3;
-        const baseFreq = 1950 + Math.random() * 650;
+      const playBirdPhrase = (delaySec = 0) => {
+        if (!this.ctx || !this.sceneGain) return;
+        const now = this.ctx.currentTime + delaySec;
+        const pattern = Math.floor(Math.random() * 3);
+        const baseFreq = 2200 + Math.random() * 950;
+        const notesCount = pattern === 0 ? 2 : pattern === 1 ? 3 : 4;
 
         for (let n = 0; n < notesCount; n++) {
-          const t0 = now + n * (0.14 + Math.random() * 0.06);
+          const t0 = now + n * (0.11 + Math.random() * 0.06);
           const osc = this.ctx.createOscillator();
           const filter = this.ctx.createBiquadFilter();
           const env = this.ctx.createGain();
 
           osc.type = 'sine';
-          const fStart = baseFreq * (n % 2 === 0 ? 1 : 1.18);
-          const fEnd = fStart * (Math.random() < 0.5 ? 1.16 : 0.88);
+          const mult = n === 0 ? 1.0 : n === 1 ? 1.22 : n === 2 ? 0.94 : 1.15;
+          const fStart = baseFreq * mult;
+          const fMid = fStart * (pattern === 2 ? 1.18 : 1.1);
+          const fEnd = fStart * (n === notesCount - 1 ? 0.86 : 1.05);
           osc.frequency.setValueAtTime(fStart, t0);
-          osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + 0.11);
+          osc.frequency.exponentialRampToValueAtTime(fMid, t0 + 0.045);
+          osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + 0.115);
 
           filter.type = 'lowpass';
-          filter.frequency.value = 2600;
+          filter.frequency.value = 3400;
 
           env.gain.setValueAtTime(0.0001, t0);
-          env.gain.exponentialRampToValueAtTime(0.018, t0 + 0.025);
-          env.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
+          env.gain.exponentialRampToValueAtTime(0.032 + Math.random() * 0.012, t0 + 0.022);
+          env.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.125);
 
           osc.connect(filter);
           filter.connect(env);
           env.connect(this.sceneGain);
           osc.start(t0);
-          osc.stop(t0 + 0.15);
+          osc.stop(t0 + 0.14);
         }
-      }, 4200);
+      };
+
+      playBirdPhrase(0.45);
+
+      const birdTimer = window.setInterval(() => {
+        if (!this.ctx || !this.sceneGain || !this.enabled || this.currentScene !== 'spring') return;
+        if (Math.random() > 0.56) return;
+        playBirdPhrase(0);
+      }, 2400);
       this.timers.push(birdTimer);
     } else if (scene === 'rain') {
       addNoise('pink', 1650, 0.4, 0.42);
