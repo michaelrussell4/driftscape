@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Driftscape — Living Ambient Landscapes</title>
+    <meta
+      name="description"
+      content="Calm, slowly evolving living ambient landscapes with smooth procedural animations: accumulating winter snowfall, growing spring meadow and blossom trees, paradise island tides, midnight rain, and starry campfire."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <canvas id="scene-canvas" aria-label="Living ambient landscape"></canvas>
+
+      <!-- Optional Minimalist Clock Overlay -->
+      <div id="zen-clock" class="zen-clock" data-mode="off" aria-live="off">
+        <div id="zen-clock-time" class="zen-clock-time">12:00</div>
+        <div id="zen-clock-date" class="zen-clock-date">Wed, Dec 16</div>
+      </div>
+
+      <!-- Whisper-Quiet Scene Title Toast -->
+      <div id="scene-toast" class="scene-toast" aria-live="polite"></div>
+
+      <!-- Auto-Hiding Bottom Zen Dock -->
+      <div id="zen-hud-wrap" class="zen-hud-wrap">
+        <section id="settings-popover" class="settings-popover" aria-label="Ambient settings" hidden>
+          <div class="settings-grid">
+            <div class="setting-group">
+              <span class="setting-label">Evolution Speed</span>
+              <div class="seg-group" id="speed-group">
+                <button type="button" class="seg-btn active" data-speed="1">Zen 1×</button>
+                <button type="button" class="seg-btn" data-speed="2.5">Gentle 2.5×</button>
+                <button type="button" class="seg-btn" data-speed="8">Timelapse 8×</button>
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <span class="setting-label">Atmosphere</span>
+              <div class="seg-group" id="mood-group">
+                <button type="button" class="seg-btn active" data-mood="natural">Natural</button>
+                <button type="button" class="seg-btn" data-mood="golden">Golden</button>
+                <button type="button" class="seg-btn" data-mood="moonlit">Moonlit</button>
+                <button type="button" class="seg-btn" data-mood="nordic">Nordic</button>
+                <button type="button" class="seg-btn" data-mood="dusk">Dusk</button>
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <span class="setting-label">Clock Overlay</span>
+              <div class="seg-group" id="clock-group">
+                <button type="button" class="seg-btn active" data-clock="off">Off</button>
+                <button type="button" class="seg-btn" data-clock="corner">Corner</button>
+                <button type="button" class="seg-btn" data-clock="center">Center</button>
+              </div>
+            </div>
+
+            <div class="setting-row-inline">
+              <label class="toggle-inline">
+                <input type="checkbox" id="vignette-toggle" checked />
+                <span>Soft Vignette</span>
+              </label>
+              <label class="volume-inline">
+                <span>Sound</span>
+                <input type="range" id="volume-slider" min="0" max="100" value="35" />
+              </label>
+            </div>
+          </div>
+
+          <div class="shortcuts-note">
+            <span><kbd>1</kbd>–<kbd>5</kbd> Scene</span>
+            <span><kbd>Space</kbd> Pause</span>
+            <span><kbd>R</kbd> Reset</span>
+            <span><kbd>M</kbd> Sound</span>
+            <span><kbd>H</kbd> Hide UI</span>
+            <span><kbd>F</kbd> Fullscreen</span>
+          </div>
+        </section>
+
+        <nav id="zen-hud" class="zen-hud" aria-label="Ambient background controls">
+          <div class="scene-pills" id="scene-pills">
+            <button type="button" class="scene-pill active" data-scene="snow">❄ <span>Snow</span></button>
+            <button type="button" class="scene-pill" data-scene="island">🏝 <span>Island</span></button>
+            <button type="button" class="scene-pill" data-scene="spring">🌱 <span>Spring</span></button>
+            <button type="button" class="scene-pill" data-scene="rain">🌧 <span>Rain</span></button>
+            <button type="button" class="scene-pill" data-scene="campfire">🔥 <span>Campfire</span></button>
+          </div>
+
+          <span class="hud-divider" aria-hidden="true"></span>
+
+          <span id="scene-status" class="scene-status">First Flurries · 2%</span>
+
+          <span class="hud-divider" aria-hidden="true"></span>
+
+          <div class="hud-actions">
+            <button type="button" id="sound-btn" class="hud-icon-btn" title="Toggle ambient sound (M)" aria-label="Toggle ambient sound">🔇</button>
+            <button type="button" id="pause-btn" class="hud-icon-btn" title="Pause / Resume (Space)" aria-label="Pause or resume">⏸</button>
+            <button type="button" id="reset-btn" class="hud-icon-btn" title="Reset / Regrow scene (R)" aria-label="Reset scene">↺</button>
+            <button type="button" id="settings-btn" class="hud-icon-btn" title="Customize" aria-label="Customize settings">⚙</button>
+            <button type="button" id="fullscreen-btn" class="hud-icon-btn" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
+          </div>
+        </nav>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
